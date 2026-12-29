@@ -142,7 +142,14 @@
       maxV += margin;
     }
 
-    const xOf = (i) => maPoints.length === 1 ? padL + plotW / 2 : padL + (i / (maPoints.length - 1)) * plotW;
+    // Eixo X proporcional à data real (evita distorcer intervalos maiores entre pesagens)
+    const times = maPoints.map(p => new Date(p.date + 'T12:00:00').getTime());
+    const minT = Math.min(...times);
+    const maxT = Math.max(...times);
+    const xOf = (i) => {
+      if (maPoints.length === 1 || maxT === minT) return padL + plotW / 2;
+      return padL + ((times[i] - minT) / (maxT - minT)) * plotW;
+    };
     const yOf = (v) => padT + ((maxV - v) / (maxV - minV)) * plotH;
 
     // Grid horizontal (4 linhas)

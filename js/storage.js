@@ -78,14 +78,32 @@
       ? merged.bottlesDone.filter(i => Number.isInteger(i) && i >= 0 && i < merged.bottleCount)
       : [];
     merged.mealsDone = Array.isArray(merged.mealsDone) ? merged.mealsDone.filter(x => typeof x === 'string') : [];
-    merged.workoutChecks = (merged.workoutChecks && typeof merged.workoutChecks === 'object') ? merged.workoutChecks : {};
-    merged.workoutLoads = (merged.workoutLoads && typeof merged.workoutLoads === 'object') ? merged.workoutLoads : {};
-    merged.shoppingDone = (merged.shoppingDone && typeof merged.shoppingDone === 'object') ? merged.shoppingDone : {};
+    const isPlainObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    merged.workoutChecks = isPlainObject(merged.workoutChecks) ? merged.workoutChecks : {};
+    merged.workoutLoads = isPlainObject(merged.workoutLoads) ? merged.workoutLoads : {};
+    merged.shoppingDone = isPlainObject(merged.shoppingDone) ? merged.shoppingDone : {};
+    const validIsoDate = (str) => typeof str === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(str) && Number.isFinite(new Date(str + 'T12:00:00').getTime());
     merged.weightLog = Array.isArray(merged.weightLog)
-      ? merged.weightLog.filter(e => e && typeof e.date === 'string' && Number.isFinite(Number(e.weight)))
+      ? merged.weightLog
+          .filter(e => e && validIsoDate(e.date) && Number.isFinite(Number(e.weight)) && Number(e.weight) >= 35 && Number(e.weight) <= 220)
+          .map(e => ({ date: e.date, weight: Number(e.weight) }))
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .filter((e, i, arr) => i === arr.length - 1 || arr[i + 1].date !== e.date)
       : [];
-    merged.workoutSessions = Array.isArray(merged.workoutSessions) ? merged.workoutSessions : [];
-    merged.dailyHistory = (merged.dailyHistory && typeof merged.dailyHistory === 'object') ? merged.dailyHistory : {};
+    merged.workoutSessions = Array.isArray(merged.workoutSessions)
+      ? merged.workoutSessions
+          .filter(s => s && typeof s === 'object' && typeof s.workoutKey === 'string' && D.WORKOUTS_DATA[s.workoutKey] && validIsoDate(s.date))
+          .map(s => ({
+            id: String(s.id || ''),
+            date: s.date,
+            workoutKey: s.workoutKey,
+            completed: Math.max(0, Number(s.completed) || 0),
+            total: Math.max(0, Number(s.total) || 0),
+            loads: isPlainObject(s.loads) ? s.loads : {}
+          }))
+          .slice(0, 60)
+      : [];
+    merged.dailyHistory = isPlainObject(merged.dailyHistory) ? merged.dailyHistory : {};
     merged.creatineDone = Boolean(merged.creatineDone);
     merged.runDone = Boolean(merged.runDone);
     merged.wakeLockEnabled = Boolean(merged.wakeLockEnabled);
@@ -93,30 +111,54 @@
     return merged;
   }
 
-  function computeDailySnapshot(st) {
+  function computeDailySnapshot(st, dateObj) {
+    const refDate = dateObj instanceof Date && Number.isFinite(dateObj.getTime()) ? dateObj : new Date();
     const waterPct = st.bottleCount > 0 ? Math.min(100, Math.round((st.bottlesDone.length / st.bottleCount) * 100)) : 0;
     const sc = D.DIET_SCENARIOS[st.dietScenario];
     const mealIds = sc ? sc.meals.map(m => m.id) : [];
     const mealsCount = mealIds.filter(id => st.mealsDone.includes(id)).length;
     const mealPct = mealIds.length > 0 ? mealsCount / mealIds.length : 0;
 
-    const wk = D.WORKOUTS_DATA[st.activeWorkout];
+    // A aderência segue o treino programado no mapa semanal (não a aba aberta na ficha).
+    const todayMeta = D.WEEKLY_MAP.find(w => w.dayIdx === refDate.getDay());
+    const scheduledKey = todayMeta ? todayMeta.workoutKey : null;
+    const wk = scheduledKey ? D.WORKOUTS_DATA[scheduledKey] : null;
     const wkChecks = wk ? wk.rows.filter(r => st.workoutChecks[r.id]).length : 0;
     const wkDone = wk ? (wkChecks >= wk.rows.length) : false;
 
-    const todayMeta = D.WEEKLY_MAP.find(w => w.dayIdx === new Date().getDay());
     const hasRun = todayMeta ? todayMeta.runDay : false;
-    const activityScore = (wkDone || (hasRun && st.runDone)) ? 1 : (wk && wk.rows.length > 0 ? wkChecks / wk.rows.length : (st.runDone ? 1 : 0));
+    const isRestDay = Boolean(todayMeta && !scheduledKey && !hasRun);
+    let activityScore = 0;
+    if (isRestDay) {
+      activityScore = 1;
+    } else {
+      const parts = [];
+      if (wk) parts.push(wk.rows.length ? (wkDone ? 1 : wkChecks / wk.rows.length) : 1);
+      if (hasRun) parts.push(st.runDone ? 1 : 0);
+      activityScore = parts.length ? parts.reduce((a, b) => a + b, 0) / parts.length : 0;
+    }
 
     const pct = Math.round(((waterPct / 100) * 0.25 + (st.creatineDone ? 1 : 0) * 0.25 + mealPct * 0.25 + activityScore * 0.25) * 100);
-    return { pct, waterPct, creatine: st.creatineDone, mealsCount, mealsTotal: mealIds.length, workoutDone: wkDone, runDone: st.runDone };
+    return {
+      pct,
+      waterPct,
+      creatine: st.creatineDone,
+      mealsCount,
+      mealsTotal: mealIds.length,
+      workoutDone: wkDone,
+      runDone: st.runDone,
+      workoutKey: scheduledKey,
+      restDay: isRestDay,
+      activityScore
+    };
   }
 
   function checkDailyReset(st) {
     const now = todayKey();
     if (st.lastDate && st.lastDate !== now) {
-      // Arquiva resumo do dia anterior antes de virar a data
-      st.dailyHistory[st.lastDate] = computeDailySnapshot(st);
+      // Arquiva resumo do dia anterior (usando o dia da semana daquela data)
+      const lastDateObj = new Date(st.lastDate + 'T12:00:00');
+      st.dailyHistory[st.lastDate] = computeDailySnapshot(st, lastDateObj);
       // Limita histórico a últimos 120 dias
       const keys = Object.keys(st.dailyHistory).sort();
       while (keys.length > 120) {
@@ -159,12 +201,21 @@
     return { state: st, didReset };
   }
 
+  let saveWarned = false;
   function saveState(st) {
     try {
-      st.dailyHistory[st.lastDate || todayKey()] = computeDailySnapshot(st);
+      const refKey = st.lastDate || todayKey();
+      const refDate = /^\d{4}-\d{2}-\d{2}$/.test(refKey) ? new Date(refKey + 'T12:00:00') : new Date();
+      st.dailyHistory[refKey] = computeDailySnapshot(st, refDate);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+      return true;
     } catch (e) {
-      // quota excedida ou modo privado
+      // quota excedida ou modo privado: avisa uma vez por sessão
+      if (!saveWarned && global.PROTOCOLO_UI && typeof global.PROTOCOLO_UI.showToast === 'function') {
+        saveWarned = true;
+        global.PROTOCOLO_UI.showToast('Não foi possível salvar os dados locais (armazenamento cheio ou modo privado).', { type: 'error', duration: 5000 });
+      }
+      return false;
     }
   }
 

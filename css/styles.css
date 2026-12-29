@@ -653,7 +653,7 @@ main.container {
   gap: 8px;
 }
 @media (min-width: 768px) {
-  .pillar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .pillar-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 }
 .pillar-btn {
   display: flex;

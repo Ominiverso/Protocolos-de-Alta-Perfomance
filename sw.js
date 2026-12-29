@@ -2,7 +2,7 @@
    SW.JS — SERVICE WORKER OFFLINE (CACHE-FIRST)
    Ativado apenas quando servido via http:// ou https:// (PWA instalável).
    ============================================================================ */
-const CACHE_NAME = 'protocolos-v3';
+const CACHE_NAME = 'protocolos-v5';
 const ASSETS = [
   './',
   './index.html',

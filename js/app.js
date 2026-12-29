@@ -63,12 +63,22 @@
     return document.getElementById('specialist-drawer').classList.contains('open');
   }
 
+  let lastFocusBeforeDrawer = null;
+
+  function getDrawerFocusable() {
+    const drawer = document.getElementById('specialist-drawer');
+    if (!drawer) return [];
+    return Array.from(drawer.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+      .filter(el => el.offsetParent !== null);
+  }
+
   function toggleDrawer(open) {
     const overlay = document.getElementById('drawer-overlay');
     const drawer = document.getElementById('specialist-drawer');
     const openBtn = document.getElementById('open-drawer-btn');
 
     if (open) {
+      if (!isDrawerOpen()) lastFocusBeforeDrawer = document.activeElement;
       overlay.classList.remove('hidden');
       drawer.setAttribute('aria-hidden', 'false');
       overlay.setAttribute('aria-hidden', 'false');
@@ -89,6 +99,10 @@
       overlay.setAttribute('aria-hidden', 'true');
       openBtn.setAttribute('aria-expanded', 'false');
       document.body.classList.remove('drawer-open');
+      if (lastFocusBeforeDrawer && typeof lastFocusBeforeDrawer.focus === 'function') {
+        lastFocusBeforeDrawer.focus();
+      }
+      lastFocusBeforeDrawer = null;
       setTimeout(() => {
         if (!drawer.classList.contains('open')) overlay.classList.add('hidden');
       }, 260);
@@ -120,9 +134,11 @@
     document.getElementById('adherence-pct-badge').textContent = `${snap.pct}% aderência`;
     document.getElementById('adherence-bar').style.width = `${snap.pct}%`;
 
-    const subText = todayMeta && todayMeta.workoutKey
-      ? `Hoje: Treino ${todayMeta.workoutKey}${todayMeta.runDay ? ' + Corrida Z2' : ''} • ${todayMeta.goal}`
-      : (todayMeta && todayMeta.runDay ? `Hoje: ${todayMeta.morning}` : 'Hoje: Recuperação e supercompensação.');
+    const subText = todayMeta
+      ? (todayMeta.workoutKey
+          ? `Hoje: Treino ${todayMeta.workoutKey}${todayMeta.runDay ? ' + Corrida Z2' : ''} • ${todayMeta.goal}`
+          : (todayMeta.runDay ? `Hoje: ${todayMeta.morning}` : `Hoje: ${todayMeta.goal}`))
+      : 'Hoje: Recuperação e supercompensação.';
     document.getElementById('today-banner-sub').textContent = subText;
 
     const todayBtn = document.getElementById('open-today-workout-btn');
@@ -152,14 +168,33 @@
         title: 'Refeições',
         meta: `${snap.mealsCount}/${snap.mealsTotal}`,
         done: snap.mealsTotal > 0 && snap.mealsCount >= snap.mealsTotal
-      },
-      {
-        action: todayMeta && todayMeta.runDay && !todayMeta.workoutKey ? 'toggle-run' : 'open-workout',
-        title: todayMeta && todayMeta.runDay ? 'Treino / Corrida' : 'Treino do Dia',
-        meta: snap.workoutDone ? 'Concluído' : (todayMeta && todayMeta.runDay && state.runDone ? 'Corrida OK' : 'Abrir'),
-        done: snap.workoutDone || (todayMeta && todayMeta.runDay && !todayMeta.workoutKey && state.runDone)
       }
     ];
+
+    if (todayMeta && todayMeta.workoutKey) {
+      pillars.push({
+        action: 'open-workout',
+        title: `Treino ${todayMeta.workoutKey}`,
+        meta: snap.workoutDone ? 'Concluído' : 'Abrir',
+        done: snap.workoutDone
+      });
+    }
+    if (todayMeta && todayMeta.runDay) {
+      pillars.push({
+        action: 'toggle-run',
+        title: 'Corrida Z2',
+        meta: state.runDone ? 'Feita' : 'Marcar',
+        done: state.runDone
+      });
+    }
+    if (todayMeta && !todayMeta.workoutKey && !todayMeta.runDay) {
+      pillars.push({
+        action: 'rest',
+        title: 'Descanso',
+        meta: 'Recuperação',
+        done: true
+      });
+    }
 
     document.getElementById('daily-pillars').innerHTML = pillars.map(p => `
       <button type="button" class="pillar-btn ${p.done ? 'done' : ''}" data-pillar="${p.action}">
@@ -167,6 +202,21 @@
         <span class="badge ${p.done ? 'badge-emerald' : 'badge-slate'} tabular-nums">${escapeHtml(p.meta)}</span>
       </button>
     `).join('');
+  }
+
+  // Verifica a virada do dia também com o app aberto (PWA em segundo plano/24h)
+  function ensureCurrentDay() {
+    if (isBooting) return false;
+    const today = S.todayKey();
+    if (!state.lastDate || state.lastDate === today) return false;
+    S.checkDailyReset(state);
+    renderH2O();
+    setDietScenario(state.dietScenario);
+    selectWorkout(state.activeWorkout);
+    renderDailyAdherence();
+    persist();
+    showToast('Novo dia iniciado! Checklist diário zerado (histórico preservado).', { type: 'success' });
+    return true;
   }
 
   // =========================================================================
@@ -279,8 +329,9 @@
     document.getElementById('logistics-bar').innerHTML = mode.segments.map((seg, i) => {
       const width = ((seg.minutes / mode.totalMin) * 100).toFixed(2);
       const stateCls = currentIdx === -1 ? '' : (i === currentIdx ? 'current' : 'dim');
-      const shortTxt = seg.minutes >= 40 ? `${seg.minutes}m Musculação` : (seg.minutes >= 20 ? `${seg.minutes}m` : `${seg.minutes}m`);
-      return `<div class="timeline-seg ${seg.cls} ${stateCls}" style="width:${width}%" title="${escapeHtml(seg.label + ': ' + seg.title + ' (' + seg.minutes + ' min)')}">${escapeHtml(shortTxt)}</div>`;
+      const shortTxt = seg.minutes >= 40 ? `${seg.minutes}m Musculação` : `${seg.minutes}m`;
+      const tip = seg.label + ': ' + seg.title + (seg.desc ? ' — ' + seg.desc : '') + ' (' + seg.minutes + ' min)';
+      return `<div class="timeline-seg ${seg.cls} ${stateCls}" style="width:${width}%" title="${escapeHtml(tip)}">${escapeHtml(shortTxt)}</div>`;
     }).join('');
 
     document.getElementById('logistics-grid').innerHTML = mode.segments.map((seg, i) => {
@@ -290,6 +341,7 @@
         <div class="inset-box ${seg.boxCls}" ${activeBorder}>
           <span class="text-xs font-semibold ${colorCls}">${escapeHtml(seg.label)} (${seg.minutes}m)</span>
           <p class="text-xs text-white font-semibold" style="margin-top:2px;">${escapeHtml(seg.title)}</p>
+          ${seg.desc ? `<p class="text-xs text-muted" style="margin-top:2px;">${escapeHtml(seg.desc)}</p>` : ''}
         </div>
       `;
     }).join('');
@@ -434,7 +486,7 @@
     if (analysis.weeklyRate !== null) {
       const r = analysis.weeklyRate;
       if (state.bioGoal === 'bulking') {
-        if (r >= 0.25 && r <= 0.55) {
+        if (r >= 0.30 && r <= 0.50) {
           insight = `<strong class="text-emerald">No alvo de Bulking Limpo!</strong> Seu ritmo real (${rateTxt}) está dentro da faixa ideal (0,3–0,5 kg/sem). Mantenha as calorias atuais.`;
           insightBox.className = 'inset-box emerald text-xs text-secondary';
         } else if (r < 0.25) {
@@ -510,7 +562,14 @@
   // 7. SUPLEMENTAÇÃO (3 MODOS + AUDITORIA DA BASE ÚNICA)
   // =========================================================================
   function setSuppMode(mode) {
-    state.suppMode = D.SUPP_MODES[mode] ? mode : 'lunch';
+    const nextMode = D.SUPP_MODES[mode] ? mode : 'lunch';
+    const modeChanged = nextMode !== state.suppMode;
+    state.suppMode = nextMode;
+    // Se a janela estiver rodando, reinicia para não misturar tempos de logísticas diferentes
+    if (modeChanged && windowEndTime !== null) {
+      stopWindowCountdown();
+      showToast('Modo de treino alterado: cronômetro da janela foi reiniciado.', { duration: 3000 });
+    }
     document.querySelectorAll('.supp-mode-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.suppMode === state.suppMode);
     });
@@ -558,12 +617,13 @@
     const totals = D.getDietTotals(state.dietScenario);
     const diffKcal = totals.kcal - lastTargetKcal;
     const diffLabel = `${diffKcal >= 0 ? '+' : ''}${formatNumber(diffKcal, 0)} kcal vs. meta`;
+    const macroLabel = `Macros ≈ ${formatNumber(totals.macroKcal, 0)} kcal`;
 
     document.getElementById('diet-totals-bar').innerHTML = `
       <div class="inset-box emerald">
         <span class="text-xs text-muted" style="display:block;">Calorias do Cardápio</span>
         <span class="text-lg font-extrabold text-emerald tabular-nums">${formatNumber(totals.kcal, 0)} kcal</span>
-        <span class="text-xs text-muted tabular-nums" style="display:block;">${escapeHtml(diffLabel)}</span>
+        <span class="text-xs text-muted tabular-nums" style="display:block;">${escapeHtml(diffLabel)} • ${escapeHtml(macroLabel)}</span>
       </div>
       <div class="inset-box">
         <span class="text-xs text-muted" style="display:block;">Proteínas</span>
@@ -791,11 +851,28 @@
     syncTimerUI(false);
   }
 
+  function stopAllTimers() {
+    clearInterval(windowTickId);
+    windowTickId = null;
+    windowStartTime = null;
+    windowEndTime = null;
+    clearInterval(timerIntervalId);
+    timerIntervalId = null;
+    timerEndTime = null;
+    timerRemainSec = timerPresetSec;
+    timerPillVisible = false;
+    releaseWakeLock();
+    syncTimerUI(false);
+  }
+
   // =========================================================================
   // 10. FICHA DE TREINO (DESKTOP TABLE + MOBILE CARDS + BI-SETS + PROGRESSÃO)
   // =========================================================================
   function getPreviousLoadsMap(wkKey) {
-    const prev = state.workoutSessions.find(s => s.workoutKey === wkKey);
+    // Ignora sessões sem nenhuma carga salva para não apagar a comparação de progressão
+    const prev = state.workoutSessions.find(s =>
+      s.workoutKey === wkKey && s.loads && Object.keys(s.loads).length > 0
+    );
     return prev && prev.loads ? prev.loads : null;
   }
 
@@ -941,6 +1018,9 @@
     const wkKey = state.activeWorkout;
     const wk = D.WORKOUTS_DATA[wkKey];
     const completed = wk.rows.filter(r => state.workoutChecks[r.id]).length;
+    const already = state.workoutSessions.some(s => s.date === S.todayKey() && s.workoutKey === wkKey);
+    const confirmMsg = `${already ? `Já existe uma sessão de Treino ${wkKey} salva hoje. ` : ''}Finalizar Treino ${wkKey} (${completed}/${wk.rows.length} exercícios) e salvar no histórico?`;
+    if (!window.confirm(confirmMsg)) return;
     const loadsSnapshot = {};
     wk.rows.forEach(r => {
       r.loadFields.forEach(f => {
@@ -1065,12 +1145,14 @@
     document.getElementById('res-carb').textContent = `${carbG} g`;
     document.getElementById('res-carb-kg').textContent = `${formatNumber(carbG / weight, 1)} g/kg corporal`;
     document.getElementById('res-fat').textContent = `${fatG} g`;
-    document.getElementById('res-water').textContent = `${formatNumber(lastCalcWaterL, 1)} L`;
+    document.getElementById('res-water').textContent = `${formatNumber(lastCalcWaterL, 2)} L`;
 
-    // Sincroniza Dashboard dinamicamente (zero faixas chumbadas!)
+    // Sincroniza Dashboard dinamicamente (faixa derivada do fator de proteína calculado)
+    const protLow = Math.round(weight * Math.max(1.2, protFactor - 0.15));
+    const protHigh = Math.round(weight * Math.min(2.4, protFactor + 0.15));
     document.getElementById('dash-kcal').textContent = `${formatNumber(targetKcal)} kcal`;
     document.getElementById('dash-prot').textContent = `${protG} g/dia`;
-    document.getElementById('dash-prot-sub').textContent = `Faixa: ${Math.round(weight * 1.8)}–${Math.round(weight * 2.2)}g`;
+    document.getElementById('dash-prot-sub').textContent = `Faixa: ${protLow}–${protHigh}g (${formatNumber(protFactor, 1)} g/kg)`;
     document.getElementById('dash-carb').textContent = `${carbG} g/dia`;
     document.getElementById('dash-carb-sub').textContent = `Faixa: ${Math.round(carbG * 0.93)}–${Math.round(carbG * 1.07)}g`;
     document.getElementById('dash-fat').textContent = `${fatG} g/dia`;
@@ -1212,6 +1294,7 @@
   function bindEvents() {
     // Cliques globais delegados
     document.addEventListener('click', (e) => {
+      ensureCurrentDay();
       const navBtn = e.target.closest('[data-nav]');
       if (navBtn) {
         navigateTo(navBtn.dataset.nav);
@@ -1315,6 +1398,7 @@
 
     // Inputs delegados (mantém foco e cursor!)
     document.addEventListener('change', (e) => {
+      ensureCurrentDay();
       const target = e.target;
       if (target.dataset.wkCheck) {
         const id = target.dataset.wkCheck;
@@ -1340,6 +1424,7 @@
     });
 
     document.addEventListener('input', (e) => {
+      ensureCurrentDay();
       const target = e.target;
       if (target.dataset.loadKey) {
         const key = target.dataset.loadKey;
@@ -1365,9 +1450,29 @@
     document.getElementById('close-drawer-btn').addEventListener('click', () => toggleDrawer(false));
     document.getElementById('drawer-overlay').addEventListener('click', () => toggleDrawer(false));
 
-    // Tecla ESC fecha Drawer
+    // Tecla ESC fecha Drawer + armadilha de foco (Tab) dentro do diálogo
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && isDrawerOpen()) toggleDrawer(false);
+      if (!isDrawerOpen()) return;
+      if (e.key === 'Escape') {
+        toggleDrawer(false);
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = getDrawerFocusable();
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        } else if (!document.getElementById('specialist-drawer').contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     });
 
     // H2O
@@ -1391,6 +1496,7 @@
     // Peso
     document.getElementById('weight-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      ensureCurrentDay();
       addWeightEntry(
         document.getElementById('weight-date-input').value,
         document.getElementById('weight-val-input').value
@@ -1445,9 +1551,10 @@
       persist();
     });
 
-    // Reativa Wake Lock quando usuário volta à aba com timer rodando
+    // Reativa Wake Lock quando usuário volta à aba com timer rodando e verifica virada do dia
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
+        ensureCurrentDay();
         if (timerEndTime) tickTimer();
         if (windowEndTime) updateWindowCountdown();
         if (timerIntervalId) requestWakeLock();
@@ -1479,7 +1586,8 @@
       const bottles = Math.max(1, Math.min(20, Math.round((lastCalcWaterL * 1000) / state.bottleVol)));
       setBottleCount(bottles);
       toggleDrawer(true);
-      showToast(`Meta de água aplicada: ${bottles} garrafas de ${state.bottleVol} ml.`, { type: 'success' });
+      const appliedL = (bottles * state.bottleVol) / 1000;
+      showToast(`Meta aplicada: ${bottles} × ${state.bottleVol} ml = ${formatNumber(appliedL, 1)} L (estimativa ${formatNumber(lastCalcWaterL, 2)} L).`, { type: 'success', duration: 4500 });
     });
 
     // Dicionário
@@ -1506,10 +1614,14 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          state = S.parseBackupFile(String(reader.result || ''));
+          const imported = S.parseBackupFile(String(reader.result || ''));
+          if (!window.confirm('Importar backup e substituir todos os dados atuais deste navegador?')) return;
+          stopAllTimers();
+          state = imported;
+          const didReset = S.checkDailyReset(state);
           S.saveState(state);
           hydrateAll();
-          showToast('Backup restaurado com sucesso!', { type: 'success' });
+          showToast(didReset ? 'Backup restaurado! O checklist diário do backup foi arquivado e zerado para hoje.' : 'Backup restaurado com sucesso!', { type: 'success' });
           toggleDrawer(false);
         } catch (err) {
           showToast('Falha ao importar: arquivo JSON inválido.', { type: 'error' });
@@ -1520,11 +1632,12 @@
       reader.readAsText(file);
     });
 
-    // Hash routing (botão Voltar do navegador)
+    // Hash routing (botão Voltar do navegador) — hash vazio volta para o Dashboard
     window.addEventListener('hashchange', () => {
       const hashView = location.hash.replace('#', '').trim();
-      if (D.VALID_VIEWS.includes(hashView) && hashView !== state.activeView) {
-        navigateTo(hashView, { skipHash: true });
+      const targetView = D.VALID_VIEWS.includes(hashView) ? hashView : 'dashboard';
+      if (targetView !== state.activeView) {
+        navigateTo(targetView, { skipHash: true });
       }
     });
   }
@@ -1572,6 +1685,9 @@
     bindEvents();
     hydrateAll();
     registerServiceWorker();
+    // Reset diário automático também com o app aberto (verifica a cada 30s e ao voltar o foco)
+    setInterval(ensureCurrentDay, 30000);
+    window.addEventListener('focus', ensureCurrentDay);
     if (boot.didReset) {
       showToast('Novo dia iniciado! Checklist diário zerado (histórico preservado).', { type: 'success' });
     }

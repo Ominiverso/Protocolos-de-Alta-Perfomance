@@ -99,7 +99,7 @@
       {
         slot: '11h40 — Pré-Treino (Almoço)',
         badge: 'Atenção ao Sono',
-        alert: 'Alerta Científico: 1 scoop cheio de Hórus Elite tem 400mg de cafeína. Às 11h40, a cafeína residual pode prejudicar o sono das 22h. Avalie meia dose (~200mg) e corte café preto à tarde.',
+        alert: 'Alerta Científico: 1 scoop cheio pode conter até ~400mg de cafeína (confira o rótulo). Às 11h40, a cafeína residual pode prejudicar o sono das 22h. Avalie meia dose (~200mg) e corte café preto à tarde.',
         items: [
           'Cafeína / Hórus Elite: 200mg (meia dose) a 400mg conforme tolerância individual.',
           'Beta-Alanina: exige uso diário crônico (3,2–6,4g/dia) para saturar carnosina.'
@@ -135,7 +135,7 @@
         ]
       },
       {
-        slot: '21h15 — Pós-Treino / Jantar',
+        slot: '21h15 — Pós-Treino / Jantar (no modo noturno, jantar deslocado do horário padrão 20h15)',
         badge: 'Núcleo Comprovado',
         items: [
           'Creatina Monoidratada: 4g a 5g/dia contínuo (pode ser tomada no almoço ou jantar).',
@@ -679,7 +679,7 @@
         { id: 'c1_m2', time: '09h45', title: 'Pré-Treino Leve (Papa de Arroz)', kcal: 470, p: 30, c: 84, g: 2, desc: 'Papa de Farinha de Arroz Urbano (60g cozida em água) + 30g Whey Concentrado (misturado morno) + 1 banana nanica + 15g mel.' },
         { id: 'c1_m3', time: '13h12', title: 'Almoço Pós-Treino (Marmita Compacta)', kcal: 775, p: 47, c: 109, g: 16, desc: '120g frango ou carne magra + 250g arroz branco cozido + 80g feijão + salada verde pequena (comer por último) + 10ml azeite + 200ml suco de uva integral.' },
         { id: 'c1_m4', time: '16h30', title: 'Lanche Tarde (Vitamina Hipercalórica)', kcal: 590, p: 35, c: 79, g: 15, desc: '250ml leite semidesnatado + 20g Whey Concentrado + 50g Neston + 1 banana nanica + 20g pasta de amendoim integral. (Troca: 2ª Papa com 70g Farinha de Arroz + 20g Whey + 20g pasta de amendoim + 1 banana).' },
-        { id: 'c1_m5', time: '20h15', title: 'Jantar Leve', kcal: 560, p: 35, c: 65, g: 17, desc: '230g macarrão cozido (ou 220g cuscuz de arroz pronto) + 1 lata de sardinha drenada (~84g) + 1 ovo cozido (ou 100g frango desfiado + 10ml azeite).' }
+        { id: 'c1_m5', time: '20h15', title: 'Jantar Leve (treino noturno: 21h15)', kcal: 560, p: 35, c: 65, g: 17, desc: '230g macarrão cozido (ou 220g cuscuz de arroz pronto) + 1 lata de sardinha drenada (~84g) + 1 ovo cozido (ou 100g frango desfiado + 10ml azeite).' }
       ],
       shopping: [
         'Farinha de Arroz Urbano — 500g (1 pacote)',
@@ -708,7 +708,7 @@
         { id: 'c2_m2', time: '09h45', title: 'Pré-Treino Reforçado (+30g Arroz)', kcal: 578, p: 32, c: 108, g: 2.5, desc: 'Papa de Farinha de Arroz Urbano (90g cozida em água) + 30g Whey Concentrado + 1 banana nanica + 15g mel.' },
         { id: 'c2_m3', time: '13h12', title: 'Almoço Pós-Treino', kcal: 775, p: 47, c: 109, g: 16, desc: '120g frango ou carne magra + 250g arroz branco cozido + 80g feijão + salada verde (por último) + 10ml azeite + 200ml suco de uva integral.' },
         { id: 'c2_m4', time: '16h30', title: '2ª Papa de Farinha de Arroz', kcal: 600, p: 32, c: 80, g: 15, desc: '70g Farinha de Arroz Urbano cozida + 20g Whey Concentrado + 20g pasta de amendoim integral + 1 banana picada.' },
-        { id: 'c2_m5', time: '20h15', title: 'Jantar + Alavanca Líquida', kcal: 645, p: 38, c: 78, g: 18, desc: '230g macarrão ou cuscuz de arroz + 1 lata de sardinha + 1 ovo cozido + 200ml suco de uva integral (ou +1 col. pasta de amendoim).' }
+        { id: 'c2_m5', time: '20h15', title: 'Jantar + Alavanca Líquida (treino noturno: 21h15)', kcal: 645, p: 38, c: 78, g: 18, desc: '230g macarrão ou cuscuz de arroz + 1 lata de sardinha + 1 ovo cozido + 200ml suco de uva integral (ou +1 col. pasta de amendoim).' }
       ],
       shopping: [
         'Farinha de Arroz Urbano — 1,15 kg (160g/dia)',
@@ -736,7 +736,7 @@
         { id: 'c3_m2', time: '09h45', title: 'Lanche Manhã', kcal: 490, p: 34, c: 58, g: 11, desc: 'Tapioca (85g) ou Cuscuz (160g) com 80g frango desfiado ou 2 ovos + 1 banana.' },
         { id: 'c3_m3', time: '13h12', title: 'Almoço Completo', kcal: 720, p: 50, c: 95, g: 14, desc: '140g frango ou carne magra + 280g arroz branco cozido + 100g feijão + salada verde + 10ml azeite.' },
         { id: 'c3_m4', time: '16h30', title: 'Vitamina da Tarde', kcal: 580, p: 28, c: 94, g: 11, desc: '250ml leite semidesnatado + 20g Whey Concentrado + 40g aveia ou Neston + banana ou mamão.' },
-        { id: 'c3_m5', time: '20h15', title: 'Jantar Tradicional', kcal: 570, p: 32, c: 70, g: 18, desc: '220g cuscuz ou macarrão cozido + 1 lata de sardinha (ou 120g carne magra) + 1 ovo cozido.' }
+        { id: 'c3_m5', time: '20h15', title: 'Jantar Tradicional (treino noturno: 21h15)', kcal: 570, p: 32, c: 70, g: 18, desc: '220g cuscuz ou macarrão cozido + 1 lata de sardinha (ou 120g carne magra) + 1 ovo cozido.' }
       ],
       shopping: [
         'Pão francês — 14 unidades (2/dia)',
@@ -778,7 +778,7 @@
         { id: 'B1_3', name: 'Crucifixo (Peck Deck ou Polia)', obs: 'Tensão constante; REST/PAUSE na 3ª série.', sets: '3 x 10–12', rest: '60–90s', restSec: 75, rp: true, loadFields: [{ key: 'B1_3', label: 'kg' }] },
         { id: 'B1_4', name: 'Remada Curvada ou Máquina', obs: 'Mãos como ganchos; foco dorsais.', sets: '3 x 8–12', rest: '2m', restSec: 120, rp: false, loadFields: [{ key: 'B1_4', label: 'kg' }] },
         { id: 'B1_5', name: 'Elevação Lateral (Halteres ou Unilateral Inclinado)', obs: 'Foco porção lateral; REST/PAUSE na 3ª série.', sets: '3 x 12–15', rest: '60s', restSec: 60, rp: true, loadFields: [{ key: 'B1_5', label: 'kg/lado' }] },
-        { id: 'B1_6', name: 'Tríceps Pulley Corda + Tríceps Testa/Francês', obs: 'Bi-set direto; REST/PAUSE na última do pulley.', sets: '3 x 10–12 cada', rest: '60–90s', restSec: 75, rp: true, loadFields: [{ key: 'B1_6a', label: 'Pulley (kg)' }, { key: 'B1_6b', label: 'Testa (kg)' }] }
+        { id: 'B1_6', name: 'Tríceps Pulley Corda + Tríceps Testa/Francês', obs: 'Bi-set direto; REST/PAUSE 10–15s apenas na última série do Pulley (corda).', sets: '3 x 10–12 cada', rest: '60–90s', restSec: 75, rp: true, loadFields: [{ key: 'B1_6a', label: 'Pulley (kg)' }, { key: 'B1_6b', label: 'Testa (kg)' }] }
       ]
     },
     C: {
@@ -798,10 +798,10 @@
       rows: [
         { id: 'B2_1', name: 'Puxada Frontal (Polia Alta) ou Barra Fixa', obs: 'Largura dorsal; pegada em gancho.', sets: '3 x 8–12', rest: '2m', restSec: 120, rp: false, loadFields: [{ key: 'B2_1', label: 'kg' }] },
         { id: 'B2_2', name: 'Remada Cavalinho ou Curvada (Pegada Neutra/Pronada)', obs: 'Espessura dorsal; cotovelos para trás.', sets: '3 x 8–10', rest: '2m', restSec: 120, rp: false, loadFields: [{ key: 'B2_2', label: 'kg' }] },
-        { id: 'B2_3', name: 'Remada Unilateral (Serrote)', obs: 'Tronco firme; REST/PAUSE na 3ª série.', sets: '3 x 10–12 / lado', rest: '90s', restSec: 90, rp: true, loadFields: [{ key: 'B2_3', label: 'kg/lado' }] },
+        { id: 'B2_3', name: 'Remada Unilateral (Serrote)', obs: 'Tronco firme; foco em amplitude e controle (sem Rest/Pause por ser peso livre).', sets: '3 x 10–12 / lado', rest: '90s', restSec: 90, rp: false, loadFields: [{ key: 'B2_3', label: 'kg/lado' }] },
         { id: 'B2_4', name: 'Supino Inclinado Máquina ou Halteres', obs: '2º estímulo semanal de peito.', sets: '3 x 8–12', rest: '90s–2m', restSec: 90, rp: false, loadFields: [{ key: 'B2_4', label: 'kg' }] },
         { id: 'B2_5', name: 'Face Pull (Polia Alta) ou Crucifixo Invertido 30°', obs: 'Saúde escapular e deltoide posterior.', sets: '3 x 12–15', rest: '60s', restSec: 60, rp: false, loadFields: [{ key: 'B2_5', label: 'kg' }] },
-        { id: 'B2_6', name: 'Rosca Direta (Barra W) + Rosca Inclinada ou Martelo', obs: 'Bi-set; REST/PAUSE na última da rosca direta.', sets: '3 x 8–12 cada', rest: '60–90s', restSec: 75, rp: true, loadFields: [{ key: 'B2_6a', label: 'Direta (kg)' }, { key: 'B2_6b', label: 'Incl/Mart.' }] }
+        { id: 'B2_6', name: 'Rosca Direta (Barra W) + Rosca Inclinada ou Martelo', obs: 'Bi-set; execução estrita. Sem Rest/Pause na barra W (peso livre).', sets: '3 x 8–12 cada', rest: '60–90s', restSec: 75, rp: false, loadFields: [{ key: 'B2_6a', label: 'Direta (kg)' }, { key: 'B2_6b', label: 'Incl/Mart.' }] }
       ]
     },
     A2: {
@@ -820,12 +820,12 @@
       subtitle: 'Módulo Mckenyu OP (Adaptado — Referência Técnica Rest/Pause 20s)',
       banner: 'Nota Científica: o programa original de 6–7 exercícios por sessão possui volume excessivo para 55 minutos. Abaixo estão condensados os 3 blocos de maior valor técnico (Rest/Pause 20s: 15 reps + 20s pausa + 5–8 reps) para ciclos de superiores.',
       rows: [
-        { id: 'MK1', name: 'Bloco 1 — Peito: Supino Inclinado 30° + Crucifixo 15° + Mergulho (Dips)', obs: 'Tensão constante sem travar cotovelos; REST/PAUSE 20s.', sets: '3–4 x 15 + 5–8', rest: '2m', restSec: 120, rp: true, rpSec: 20, loadFields: [{ key: 'MK1', label: 'Supino (kg)' }] },
+        { id: 'MK1', name: 'Bloco 1 — Peito: Supino Inclinado 30° + Crucifixo 15° + Mergulho (Dips)', obs: 'Tensão constante sem travar cotovelos; REST/PAUSE 20s apenas no Crucifixo 15° (isolador) — Supino e Dips sem falha extrema.', sets: '3–4 x 15 + 5–8', rest: '2m', restSec: 120, rp: true, rpSec: 20, loadFields: [{ key: 'MK1', label: 'Supino (kg)' }] },
         { id: 'MK2', name: 'Bloco 1 — Panturrilha Leg Horizontal (3 Ângulos)', obs: 'Foco interno (dedão), externo (dedinho) e total segurando 5s no topo; REST/PAUSE 20s.', sets: '3 x 10+10', rest: '60–90s', restSec: 75, rp: true, rpSec: 20, loadFields: [{ key: 'MK2', label: 'kg' }] },
         { id: 'MK3', name: 'Bloco 2 — Costas: Puxada Articulada + Remada Hammer + Remada Baixa V', obs: 'Mãos como ganchos (hook grip); puxar acima do umbigo; REST/PAUSE 20s.', sets: '3–4 x 15 + 5–8', rest: '2m', restSec: 120, rp: true, rpSec: 20, loadFields: [{ key: 'MK3', label: 'Puxada (kg)' }] },
         { id: 'MK4', name: 'Bloco 2 — Antebraços: Rosca Punho + Rosca Punho Inversa', obs: '10 reps dedos + 12 completas + parciais até falha.', sets: '3 x 12–15', rest: '60s', restSec: 60, rp: false, loadFields: [{ key: 'MK4a', label: 'Punho' }, { key: 'MK4b', label: 'Inversa' }] },
         { id: 'MK5', name: 'Bloco 3 — Ombros 3D: Crucifixo Invertido 30°/Hammer + Elev. Lateral Banco 30° + Remada Alta Smith', obs: 'Sem elevação frontal isolada (previne impacto). 5 parciais finais na lateral; REST/PAUSE 20s.', sets: '3–4 x 15 + 5–8', rest: '90s–2m', restSec: 90, rp: true, rpSec: 20, loadFields: [{ key: 'MK5', label: 'Lateral (kg)' }] },
-        { id: 'MK6', name: 'Bloco 3 — Posterior: Mesa Flexora + Stiff (RDL)', obs: 'Sem relaxar no final da extensão na flexora; REST/PAUSE 20s na flexora.', sets: '3 x 12–15', rest: '90s–2m', restSec: 90, rp: true, rpSec: 20, loadFields: [{ key: 'MK6a', label: 'Flexora' }, { key: 'MK6b', label: 'Stiff' }] }
+        { id: 'MK6', name: 'Bloco 3 — Posterior: Mesa Flexora + Stiff (RDL)', obs: 'Sem relaxar no final da extensão na flexora; REST/PAUSE 20s apenas na Mesa Flexora (máquina) — Stiff sem falha técnica/RP.', sets: '3 x 12–15', rest: '90s–2m', restSec: 90, rp: true, rpSec: 20, loadFields: [{ key: 'MK6a', label: 'Flexora' }, { key: 'MK6b', label: 'Stiff' }] }
       ]
     }
   };
